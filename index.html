@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>এক্সিও ডেইলি চেক</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+/* VOICE: calm garage checklist, quick morning ritual
+   IDEA: a mechanic's inspection card, each fluid a tank you tick
+   PICTURE: the tanks and checks themselves, tappable, turning green when OK
+   COLOUR/TYPE: deep night navy, fluid colours as accents; Hind Siliguri
+   LAYOUT: one column, phone-first, tabs for check / AC / service */
+:root{color-scheme:light dark;--bg:light-dark(#F3F5FA,#0B1220);--card:light-dark(#FFFFFF,#141E33);--line:light-dark(#D9DEE9,#243150);--ink:light-dark(#121826,#E8ECF4);--mut:light-dark(#5A6478,#9AA4BA);--ok:light-dark(#0F6E56,#5DCAA5);--okbg:light-dark(#E1F5EE,#0F2F28);--bad:light-dark(#A32D2D,#F09595);--badbg:light-dark(#FCEBEB,#3A1A1E);--amb:light-dark(#854F0B,#FAC775);--ambbg:light-dark(#FAEEDA,#2E2310);--blu:light-dark(#185FA5,#85B7EB);--blubg:light-dark(#E6F1FB,#13243C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.wrap{max-width:640px;margin:auto;padding-inline:max(5vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{padding-top:16px}
+.hero{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:14px}
+.top h1{font-size:32px;line-height:1.15;font-weight:700}
+.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.prog{display:flex;align-items:center;gap:12px;margin-top:14px}
+.bar{flex:1;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.cnt{font-weight:600;font-size:14px;white-space:nowrap}
+.streak{display:inline-flex;gap:6px;align-items:center;margin-top:10px;font-size:13px;color:var(--amb);background:var(--ambbg);padding:3px 12px;border-radius:20px}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;padding-block:12px 10px;border-bottom:1px solid var(--line)}
+.tab{flex:1 1 0;min-height:44px;padding:0 2px;white-space:nowrap;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;font-size:14px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header class="wrap top">
+<img class="hero" src="img/car.jpg" alt="আমার এক্সিও হাইব্রিড">
+<h1>এক্সিও হাইব্রিড ডেইলি চেক</h1>
+<div class="sub" id="today"></div>
+<div class="prog"><div class="bar"><i id="pbar"></i></div><span class="cnt" id="pcnt"></span></div>
+<span class="streak" id="streak"></span>
+</header>
+<nav class="wrap tabs" role="tablist">
+<button class="tab" role="tab" data-t="chk" aria-selected="true">দৈনিক চেক</button>
+<button class="tab" role="tab" data-t="map" aria-selected="false">কোথায়?</button>
+<button class="tab" role="tab" data-t="ac" aria-selected="false">এসি</button>
+<button class="tab" role="tab" data-t="svc" aria-selected="false">সার্ভিস</button>
+</nav>
+
+<style>
+.pane{padding-top:10px;padding-bottom:10px}
+.pane[hidden]{display:none}
+.list{display:grid;gap:12px}
+.gh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.gh h2{font-size:21px}.gh span{font-size:13px;color:var(--mut)}
+.it{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;transition:border-color .2s,background .2s}
+.it.ok{border-color:var(--ok)}.it.bad{border-color:var(--bad);background:var(--badbg)}
+.tk{width:34px;height:58px;border:2px solid var(--mut);border-radius:7px;position:relative;overflow:hidden;margin-top:2px}
+.tk b{position:absolute;left:0;right:0;bottom:0}
+.tk u{position:absolute;left:-2px;right:-2px;border-top:1.5px dashed var(--ink);opacity:.7}
+.ico{width:40px;height:40px;border-radius:10px;background:var(--line);display:grid;place-items:center;font-size:22px}
+.nm{font-weight:600;font-size:17px;line-height:1.35}
+.ok-t{color:var(--ok);font-size:14px;margin-top:3px}
+.bad-t{color:var(--bad);font-size:14px}
+.how{color:var(--mut);font-size:14px;margin-top:4px}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.b{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:500}
+.b.on.g{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#04342C)}
+.b.on.r{background:var(--bad);border-color:var(--bad);color:light-dark(#fff,#501313)}
+.note{margin-top:8px;font-size:14px;color:var(--bad);display:none}
+.it.bad .note{display:block}
+.done{display:none;margin:14px 0 4px;padding:14px;border-radius:16px;background:var(--okbg);color:var(--ok);font-weight:600;text-align:center}
+.done.show{display:block}.done.warn{background:var(--badbg);color:var(--bad)}
+.safe{margin-top:14px;background:var(--ambbg);border-radius:16px;padding:14px;font-size:14px;line-height:1.8}
+.safe b{color:var(--amb)}
+</style>
+<style>
+.vid{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;overflow:hidden}
+.vh{display:flex;gap:8px;align-items:center;font-size:17px;margin-bottom:8px}.vh b{font-weight:600}
+.vs{border-radius:12px;overflow:hidden;background:#E6ECF4}
+.vcap{min-height:3.4em;margin-top:8px;font-size:15px;line-height:1.55;background:#0B1220;color:#fff;border-radius:10px;padding:8px 12px}
+.vc{display:flex;gap:10px;align-items:center;margin-top:8px}
+.vp{width:48px;height:48px;flex:none;border-radius:50%;border:0;background:var(--ok);color:light-dark(#fff,#04342C);font-size:24px;display:grid;place-items:center}
+.vc input{flex:1;accent-color:var(--ok);height:32px}
+.vc span{font-size:13px;color:var(--mut);white-space:nowrap;min-width:3.5em;text-align:right}
+.vch{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px;scrollbar-width:none}
+.vch button{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:13px;white-space:nowrap}
+.vch button.on{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#04342C)}
+</style>
+<section class="wrap pane" id="p-chk">
+<div class="vid" id="vid">
+<div class="vh"><i class="ti ti-movie" aria-hidden="true"></i><b>কার্টুন ভিডিও: কীভাবে চেক করবেন</b></div>
+<div class="vs" id="vsv"></div>
+<div class="vcap" id="vcap"></div>
+<div class="vc"><button class="vp" id="vplay" aria-label="চালু/বন্ধ"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><input type="range" id="vseek" min="0" max="1000" value="0" aria-label="সময়"><span id="vtime">০:০০</span></div>
+<div class="vch" id="vch"></div>
+</div>
+<div class="safe"><b>হুড খোলার আগে:</b> READY বন্ধ, সমতল জায়গা, ইঞ্জিন ঠান্ডা (সকালে সবচেয়ে ভালো)।<br><b>ছোঁবেন না:</b> কমলা রঙের মোটা হাই-ভোল্টেজ তার।<br><b>গরম অবস্থায়:</b> কুল্যান্ট বা রেডিয়েটরের ক্যাপ খুলবেন না।</div>
+<div class="list" id="list"></div>
+<div class="done" id="done"></div>
+<div class="gh"><h2>গত ২৮ দিন</h2></div>
+<div class="hist" id="hist"></div>
+<div class="leg"><span style="--c:var(--ok)">সব ঠিক</span><span style="--c:var(--bad)">সমস্যা</span><span style="--c:#EF9F27">অর্ধেক</span><span style="--c:var(--line)">চেক হয়নি</span></div>
+<button class="reset" id="reset">আজকের চেক আবার শুরু</button>
+</section>
+<style>
+.hist{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.d{aspect-ratio:1;border-radius:8px;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
+.d.g{background:var(--ok);color:light-dark(#fff,#04342C)}.d.r{background:var(--bad);color:light-dark(#fff,#501313)}.d.p{background:#EF9F27;color:#412402}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+.reset{margin-top:16px;min-height:44px;width:100%;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mut)}
+</style>
+
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.panel h3{font-size:19px;display:flex;align-items:center;gap:8px}
+.panel h3 i{font-size:22px}
+.set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.k{border-radius:12px;padding:8px 10px;text-align:center;background:var(--blubg)}
+.k small{display:block;font-size:12px;color:var(--mut)}
+.k b{font-size:17px;font-weight:600;color:var(--blu)}
+.panel ul{margin:6px 0 0;padding-left:20px}
+.panel li{margin:4px 0;font-size:15px}
+.panel p{margin:8px 0 0;font-size:14px;color:var(--mut)}
+.hot .k{background:var(--ambbg)}.hot .k b{color:var(--amb)}
+.fog .k{background:var(--okbg)}.fog .k b{color:var(--ok)}
+.keys{display:grid;gap:8px;margin-top:10px}
+.kr{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;font-size:14px;align-items:baseline}
+.kr b{font-weight:600}
+</style>
+<section class="wrap pane" id="p-ac" hidden>
+<div id="acphoto"></div>
+<div class="panel"><h3><i class="ti ti-snowflake" aria-hidden="true"></i>শীতকাল</h3>
+<div class="set"><div class="k"><small>A/C বাটন</small><b>বন্ধ</b></div><div class="k"><small>তাপমাত্রা</small><b>২৪–২৬°</b></div><div class="k"><small>বাতাস</small><b>বাইরের</b></div></div>
+<ul><li>গরম বাতাস ইঞ্জিনের তাপ থেকে আসে, কম্প্রেসর লাগে না। A/C বন্ধ রাখলে তেল বাঁচে।</li><li>AUTO চাপলে গাড়ি নিজেই ফ্যান আর বাতাসের দিক ঠিক করে নেয়।</li><li>রিসার্কুলেশন (গাড়ির ভেতরে তীর চিহ্নের বাটন) বন্ধ রাখুন, এতে কাঁচ কম ঘামে আর ঘুম ঘুম ভাব আসে না।</li></ul>
+<p>হাইব্রিডে হিটার বেশি চালালে ইঞ্জিন মাঝে মাঝে নিজে চালু হবে। এটা স্বাভাবিক।</p></div>
+
+<div class="panel hot"><h3><i class="ti ti-sun" aria-hidden="true"></i>গরমকাল</h3>
+<div class="set"><div class="k"><small>A/C বাটন</small><b>চালু</b></div><div class="k"><small>তাপমাত্রা</small><b>২৪–২৫°</b></div><div class="k"><small>মোড</small><b>AUTO</b></div></div>
+<ul><li>রোদে রাখা গাড়িতে উঠে প্রথমে জানালা ১–২ মিনিট খুলে গরম বাতাস বের করে দিন।</li><li>প্রথম ৫–১০ মিনিট রিসার্কুলেশন চালু রাখলে দ্রুত ঠান্ডা হয়, তারপর বাইরের বাতাসে দিন।</li><li>১৮° তে দিলে বেশি ঠান্ডা হয় না, শুধু তেল বেশি খরচ হয়। ২৪–২৫° যথেষ্ট।</li><li>জ্যামে ধোঁয়া বেশি থাকলে কিছুক্ষণ রিসার্কুলেশন চালু রাখুন।</li></ul></div>
+
+<div class="panel fog"><h3><i class="ti ti-cloud-fog" aria-hidden="true"></i>কুয়াশা বা বৃষ্টিতে কাঁচ ঘামলে</h3>
+<div class="set"><div class="k"><small>বাটন</small><b>FRONT</b></div><div class="k"><small>বাতাস</small><b>বাইরের</b></div><div class="k"><small>পেছনের কাঁচ</small><b>REAR</b></div></div>
+<ul><li>FRONT ডিফ্রস্ট চাপলে নিজে থেকেই A/C চালু হয়ে বাতাস শুকনো করে, তাই কাঁচ দ্রুত পরিষ্কার হয়।</li><li>কাঁচ পরিষ্কার হলে আবার বন্ধ করে দিন।</li><li>রিসার্কুলেশন চালু থাকলে কাঁচ বেশি ঘামে, তাই বন্ধ রাখুন।</li></ul></div>
+
+<div class="panel"><h3><i class="ti ti-adjustments" aria-hidden="true"></i>কোন বাটন কী করে</h3>
+<div class="keys">
+<div class="kr"><b>A/C</b><span>কম্প্রেসর চালু/বন্ধ। ঠান্ডা আর বাতাস শুকনো করার জন্য লাগে।</span></div>
+<div class="kr"><b>AUTO</b><span>সেট করা তাপমাত্রা ধরে রাখতে নিজেই ফ্যান আর দিক ঠিক করে।</span></div>
+<div class="kr"><b>OFF</b><span>পুরো ক্লাইমেট সিস্টেম বন্ধ।</span></div>
+<div class="kr"><b>▲ ▼</b><span>ফ্যানের গতি বাড়ানো/কমানো।</span></div>
+<div class="kr"><b>FRONT</b><span>সামনের কাঁচের ঘাম দূর করে।</span></div>
+<div class="kr"><b>REAR</b><span>পেছনের কাঁচ গরম করে ঘাম দূর করে।</span></div>
+<div class="kr"><b>গাড়ি চিহ্ন</b><span>রিসার্কুলেশন: বাতি জ্বললে ভেতরের বাতাসই ঘোরে।</span></div>
+<div class="kr"><b>nanoe</b><span>বাতাস পরিষ্কার রাখে। ঢাকার ধুলায় চালু রাখা ভালো।</span></div>
+<div class="kr"><b>বসা মানুষ চিহ্ন</b><span>বাতাস কোথায় যাবে: মুখে, পায়ে বা দুই দিকেই।</span></div>
+</div></div>
+</section>
+
+
+<style>
+.intro{font-size:15px;color:var(--mut);margin:6px 0 0}
+.bay{position:relative;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+.bay svg{display:block;width:100%;height:auto}
+.bay .lb{font:500 13px "Hind Siliguri",sans-serif;fill:var(--ink)}
+.bay .lm{font:400 12px "Hind Siliguri",sans-serif;fill:var(--mut)}
+.find{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;scroll-margin-top:80px;transition:box-shadow .3s}
+.fc.hl{box-shadow:0 0 0 3px var(--ok)}
+.fc svg{display:block;width:100%;height:92px;background:var(--bg);border-radius:10px}
+.fc h3{font-size:16px;margin-top:8px}
+.fc p{margin:2px 0 0;font-size:13px;color:var(--mut);line-height:1.5}
+.warn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.wl{text-align:center;font-size:12px;color:var(--mut);line-height:1.4}
+.wl i{display:grid;place-items:center;height:46px;border-radius:10px;background:#111;font-size:28px;font-style:normal;margin-bottom:4px}
+.ph{margin-top:12px}
+.phbox{position:relative;border-radius:14px;overflow:hidden;background:var(--bg);border:1px dashed var(--line);min-height:180px;display:grid;place-items:center;touch-action:manipulation}
+.phbox img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-100%);background:var(--ok);color:light-dark(#fff,#04342C);font-size:12px;font-weight:600;padding:2px 8px;border-radius:12px 12px 12px 2px;white-space:nowrap;pointer-events:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}
+.chip[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#04342C)}
+.chip.set{border-color:var(--ok);color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.up{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer}
+.up input{display:none}
+.sm{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mut)}
+.hint{font-size:13px;color:var(--mut);margin-top:8px}
+.loc{margin-top:8px;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--blubg);color:var(--blu);font-size:14px;font-weight:500}
+</style>
+<section class="wrap pane" id="p-map" hidden>
+<p class="intro">আপনার গাড়ির আসল ছবি। নম্বরে বা নিচের তালিকায় চাপলে জিনিসটা চিহ্নিত হবে।</p>
+<div id="photos"></div>
+<div class="panel"><h3><i class="ti ti-battery-2" aria-hidden="true"></i>১২V ব্যাটারি</h3><p>ইঞ্জিন রুমের ছবিতে ব্যাটারি দেখা যাচ্ছে না, তাই এটা অন্য কোথাও আছে। অনেক হাইব্রিডে এটা পেছনে থাকে। পরের সার্ভিসে মেকানিককে জায়গাটা দেখিয়ে দিতে বলুন।</p></div>
+<div class="panel" id="f-warn"><h3><i class="ti ti-gauge" aria-hidden="true"></i>ড্যাশবোর্ডের সতর্কবাতি</h3>
+<div class="warn">
+<div class="wl"><i style="color:#5DCAA5;font-size:15px;font-weight:700">READY</i>সবুজ: ঠিক আছে</div>
+<div class="wl"><i style="color:#E24B4A">⚠</i>লাল ত্রিভুজ: থামুন</div>
+<div class="wl"><i style="color:#E24B4A;font-size:20px;font-weight:700">(!)</i>ব্রেক সমস্যা</div>
+<div class="wl"><i style="color:#EF9F27" class="ti ti-engine"></i>চেক ইঞ্জিন</div>
+</div><p>লাল বাতি জ্বললে গাড়ি নিরাপদ জায়গায় থামান। হলুদ মানে দ্রুত ওয়ার্কশপে দেখান। হ্যান্ডব্রেক টানা থাকলে (!) বাতি জ্বলে, এটা স্বাভাবিক।</p></div>
+</section>
+<style>
+.pf{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:12px;scroll-margin-top:72px}
+.pf h3{font-size:18px}.pf .pn{font-size:13px;color:var(--mut);margin:2px 0 8px}
+.pw{position:relative;border-radius:12px;overflow:hidden;background:#000}
+.pw img{display:block;width:100%;height:auto}
+.dot{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#1D9E75;color:#fff;border:2px solid #fff;font:600 13px/22px "Hind Siliguri",sans-serif;text-align:center;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.dot.w{background:#E24B4A}
+.dot.on{width:38px;height:38px;line-height:34px;font-size:16px;background:#FAC775;color:#412402;z-index:2;animation:pl 1s ease-in-out 3}
+@keyframes pl{50%{transform:translate(-50%,-50%) scale(1.25)}}
+.lg{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.lg button{width:100%;min-height:40px;text-align:left;display:flex;gap:10px;align-items:center;background:transparent;border:0;border-radius:10px;color:var(--ink);font-size:14px;padding:4px 6px}
+.lg button.on{background:var(--ambbg)}
+.lg b{flex:none;width:24px;height:24px;border-radius:50%;background:#1D9E75;color:#fff;display:grid;place-items:center;font-size:12px}
+.lg b.w{background:#E24B4A}
+.sec{font-size:21px;margin:18px 0 0}
+</style>
+
+<style>
+.sv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.sv:first-of-type{border-top:0}
+.sv span{color:var(--mut);font-size:14px;white-space:nowrap;text-align:right}
+.sv small{grid-column:1/-1;color:var(--mut);font-size:13px}
+</style>
+<section class="wrap pane" id="p-svc" hidden>
+<div class="panel"><h3><i class="ti ti-calendar-week" aria-hidden="true"></i>সাপ্তাহিক</h3>
+<div class="sv">চাকার প্রেশার মাপা<span>প্রতি সপ্তাহে</span><small>ড্রাইভারের দরজার স্টিকারে লেখা মান অনুযায়ী, চাকা ঠান্ডা অবস্থায়।</small></div>
+<div class="sv">গাড়ি ধোয়া, ক্যামেরার লেন্স মোছা<span>প্রতি সপ্তাহে</span></div>
+<div class="sv">স্পেয়ার চাকা আর জ্যাক দেখা<span>মাসে একবার</span></div>
+</div>
+<div class="panel"><h3><i class="ti ti-tool" aria-hidden="true"></i>নিয়মিত সার্ভিস</h3>
+<div class="sv">ইঞ্জিন অয়েল (0W-20) ও অয়েল ফিল্টার<span>৫,০০০ কিমি / ৬ মাস</span><small>ঢাকার জ্যাম আর ধুলায় এই সময়েই বদলানো ভালো।</small></div>
+<div class="sv">এয়ার ফিল্টার পরিষ্কার<span>প্রতি সার্ভিসে</span></div>
+<div class="sv">এসির কেবিন ফিল্টার<span>১০,০০০ কিমি / বছরে</span><small>এসির বাতাস কমে গেলে বা গন্ধ এলে আগেই বদলান।</small></div>
+<div class="sv">চাকা রোটেশন ও অ্যালাইনমেন্ট<span>১০,০০০ কিমি</span></div>
+<div class="sv">ব্রেক প্যাড চেক<span>প্রতি সার্ভিসে</span></div>
+<div class="sv">ব্রেক ফ্লুইড বদলানো<span>২ বছর</span></div>
+<div class="sv">ওয়াইপার ব্লেড<span>৬–১২ মাস</span></div>
+<div class="sv">১২V ব্যাটারি টেস্ট<span>বছরে একবার</span><small>৩–৪ বছর পর সাধারণত বদলাতে হয়।</small></div>
+<div class="sv">কুল্যান্ট (ইঞ্জিন ও ইনভার্টার)<span>সার্ভিস বই অনুযায়ী</span></div>
+<div class="sv">স্পার্ক প্লাগ<span>সার্ভিস বই অনুযায়ী</span></div>
+<p>সময়গুলো সাধারণ হিসাব। আপনার গাড়ির সার্ভিস বই বা বিশ্বস্ত টয়োটা ওয়ার্কশপের কথাই আগে মানবেন।</p>
+</div>
+<p class="tip">টিপ: Safari-তে এই পেজ খুলে Share → "Add to Home Screen" চাপলে অ্যাপের মতো আইকন পাবেন। টিক দেওয়া তথ্য শুধু এই ফোনের এই ব্রাউজারেই থাকবে।</p>
+</section>
+<style>.tip{font-size:13px;color:var(--mut);margin:16px 0 40px}</style>
+
+<script src="anim.js"></script>
+<script>
+{
+const groups=[['hood','হুডের নিচে','ইঞ্জিন ঠান্ডা, READY বন্ধ'],['out','গাড়ির চারপাশে','একবার চক্কর দিন'],['in','ভেতরে বসে, READY চালু করে','স্টার্টের পর']];
+const items=[
+ {g:'hood',id:'oil',n:'ইঞ্জিন অয়েল',c:'#EF9F27',lv:55,mk:[25,70],ok:'ডিপস্টিকে L আর F দাগের মাঝে, অ্যাম্বার/বাদামি রং',bad:'L এর নিচে, কালো-ঘন বা দুধ-সাদা',how:'ড্রাইভারের দিকে ইঞ্জিনের সামনে হলুদ রিংয়ের ডিপস্টিক, সাদা ওয়াশার নলের পাশে। টেনে মুছে, আবার ঢুকিয়ে টেনে দেখুন।',fix:'কম হলে 0W-20 অয়েল অল্প অল্প করে দিন। দুধ-সাদা হলে গাড়ি চালাবেন না, মেকানিক দেখান।'},
+ {g:'hood',id:'brk',n:'ব্রেক ফ্লুইড',c:'#FAC775',lv:62,mk:[20,68],ok:'MIN আর MAX এর মাঝে, হালকা হলুদ',bad:'MIN এর নিচে বা হঠাৎ অনেক কমে গেছে',how:'ড্রাইভারের দিকে কাঁচের কাছে, ফিউজ বক্সের পেছনে। হলুদ CAUTION স্টিকার দেওয়া ট্যাংক। ক্যাপ না খুলে বাইরের দাগ দেখুন।',fix:'DOT 3/4 দিয়ে টপ আপ করুন। হঠাৎ কমলে লিক হতে পারে, গাড়ি না চালিয়ে ওয়ার্কশপে নিন।'},
+ {g:'hood',id:'eng',n:'ইঞ্জিন কুল্যান্ট',c:'#ED93B1',lv:58,mk:[22,70],ok:'LOW আর FULL এর মাঝে, গোলাপি রং',bad:'LOW এর নিচে, ঘোলা/বাদামি, বা তেল ভাসছে',how:'মাঝের একটু ডানে, কাঁচের কাছে কমলা তারের পাশে সাদা ট্যাংক। গায়ে F আর L দাগ। ইঞ্জিন ঠান্ডা অবস্থায় দেখুন।',fix:'টয়োটার গোলাপি কুল্যান্ট (Super Long Life) দিন, শুধু পানি না। বারবার কমলে লিক চেক করুন।'},
+ {g:'hood',id:'inv',n:'ইনভার্টার কুল্যান্ট',c:'#ED93B1',lv:60,mk:[22,70],ok:'LOW আর FULL এর মাঝে, গোলাপি রং',bad:'LOW এর নিচে',how:'সামনে লাল রেডিয়েটর ক্যাপের পাশের কালো ক্যাপটা সম্ভবত এটা। প্রথমবার মেকানিককে দেখিয়ে নিশ্চিত হোন।',fix:'কম হলে ওয়ার্কশপে দেখান। এটা হাইব্রিড সিস্টেম ঠান্ডা রাখে।'},
+ {g:'hood',id:'wsh',n:'ওয়াশার পানি',c:'#85B7EB',lv:70,mk:[],ok:'যথেষ্ট পরিমাণে আছে',bad:'প্রায় খালি',how:'ড্রাইভারের দিকের সামনের কোণে লম্বা সাদা নল, কালো ক্যাপে কাঁচের চিহ্ন।',fix:'পানি আর ওয়াশার লিকুইড মিশিয়ে দিন।'},
+ {g:'hood',id:'bat',n:'১২V ব্যাটারির টার্মিনাল',ic:'battery-2',ok:'টার্মিনাল পরিষ্কার, শক্ত করে লাগানো',bad:'সাদা/সবুজ জং, ঢিলা তার',how:'ইঞ্জিন রুমে দেখা যায় না। মেকানিকের কাছ থেকে জায়গাটা জেনে নিন। শুধু চোখে দেখুন।',fix:'জং থাকলে ওয়ার্কশপে পরিষ্কার করান। ড্যাশবোর্ডে ব্যাটারির বাতি জ্বললে দ্রুত চেক করান।'},
+ {g:'out',id:'und',n:'গাড়ির নিচে',ic:'droplet',ok:'তেল বা পানির কোনো ফোঁটা নেই',bad:'ফোঁটা বা দাগ দেখা যাচ্ছে',how:'পার্কিংয়ের জায়গায় মাটিতে দাগ দেখুন। এসির পরিষ্কার পানি পড়া স্বাভাবিক।',fix:'রং দেখুন: হলুদ-বাদামি মানে অয়েল বা ব্রেক ফ্লুইড, গোলাপি মানে কুল্যান্ট। মেকানিককে জানান।'},
+ {g:'out',id:'tyr',n:'৪টা চাকা',ic:'circle-dot',ok:'TPMS-এ চারটা PSI প্রায় সমান, চাকার পাশে কাটা বা ফোলা নেই',bad:'একটা বসা লাগে, পাশে ফোলা/কাটা, পেরেক',how:'গাড়িতে TPMS স্ক্রিন আছে: চার চাকার PSI প্রায় সমান কিনা দেখুন। তারপর চক্কর দিয়ে চাকার পাশ দেখুন।',fix:'প্রেশার কম হলে হাওয়া দিন। ফোলা বা কাটা থাকলে চাকা বদলান, ওই চাকা নিয়ে হাইওয়েতে যাবেন না।'},
+ {g:'out',id:'trd',n:'চাকার খাঁজ',ic:'road',ok:'খাঁজ স্পষ্ট, ওয়্যার ইন্ডিকেটরের উপরে',bad:'মসৃণ হয়ে গেছে বা এক পাশ বেশি ক্ষয়েছে',how:'খাঁজের ভেতরে ছোট উঁচু দাগ (TWI) আছে। খাঁজ ওই দাগের সমান হলে বদলানোর সময়।',fix:'এক পাশ বেশি ক্ষয়ালে হুইল অ্যালাইনমেন্ট করান।'},
+ {g:'out',id:'lgt',n:'বাতি',ic:'bulb',ok:'হেডলাইট, ব্রেক লাইট, ইন্ডিকেটর, রিভার্স সব জ্বলে',bad:'কোনো বাতি জ্বলছে না',how:'দেয়ালের সামনে পার্ক করে আলো দেখুন, ব্রেক লাইটের জন্য কারো সাহায্য নিন।',fix:'বাল্ব বদলান। ব্রেক লাইট না জ্বললে পেছনের গাড়ি ধাক্কা দিতে পারে।'},
+ {g:'out',id:'gls',n:'কাঁচ, আয়না, ওয়াইপার',ic:'car',ok:'কাঁচ পরিষ্কার, আয়না ঠিক, ওয়াইপার দাগ ছাড়া মোছে',bad:'ফাটল, ওয়াইপার দাগ রাখে বা শব্দ করে',how:'ওয়াইপার একবার চালিয়ে দেখুন। ৩৬০ ক্যামেরার লেন্সও মুছে নিন।',fix:'ফাটল বাড়লে কাঁচের দোকানে দেখান। ওয়াইপার খারাপ হলে ব্লেড বদলান।'},
+ {g:'in',id:'rdy',n:'READY ও সতর্কবাতি',ic:'alert-triangle',ok:'সবুজ READY জ্বলে, কোনো লাল/হলুদ সতর্কবাতি নেই',bad:'লাল ত্রিভুজ, চেক ইঞ্জিন, ব্রেক, ব্যাটারি বা হাইব্রিড সতর্কবাতি',how:'স্টার্টের পর ড্যাশবোর্ড কিছুক্ষণ দেখুন। কিছু বাতি প্রথমে জ্বলে নিভে যায়, এটা স্বাভাবিক।',fix:'লাল বাতি থাকলে গাড়ি চালাবেন না। হলুদ থাকলে দ্রুত ওয়ার্কশপে দেখান।'},
+ {g:'in',id:'pdl',n:'ব্রেক প্যাডেল',ic:'disc',ok:'প্যাডেল শক্ত, নিচে ডুবে যায় না',bad:'নরম/স্পঞ্জি, অনেক নিচে যায়, বা গাড়ি এক দিকে টানে',how:'দাঁড়িয়ে থাকা অবস্থায় প্যাডেল ২–৩ বার চাপুন। শুরুতে ধীরে চালিয়ে একবার ব্রেক দেখুন।',fix:'প্যাডেল নরম হলে ব্রেক ফ্লুইড আর প্যাড চেক না করে গাড়ি চালাবেন না।'},
+ {g:'in',id:'hrn',n:'হর্ন ও সিটবেল্ট',ic:'volume',ok:'হর্ন বাজে, বেল্ট লক হয়',bad:'কোনো একটা কাজ করছে না',how:'একবার হর্ন দিন, বেল্ট জোরে টেনে লক হয় কিনা দেখুন।',fix:'বেল্ট লক না হলে ওই সিটে কেউ বসবেন না, ওয়ার্কশপে ঠিক করান।'},
+ {g:'in',id:'acs',n:'এসি সেটআপ',ic:'air-conditioning',ok:'মৌসুম অনুযায়ী সেট করা, FRONT ডিফ্রস্ট কাজ করে',bad:'বাতাস কম আসে, গন্ধ, বা কাঁচের ঘাম যায় না',how:'"এসি সেটআপ" ট্যাবে মৌসুম অনুযায়ী সেটিং দেখুন।',fix:'বাতাস কম বা গন্ধ হলে কেবিন ফিল্টার বদলান। ঠান্ডা না হলে গ্যাস চেক করান।'},
+ {g:'in',id:'ful',n:'ফুয়েল',ic:'gas-station',ok:'কমপক্ষে ১/৪ ট্যাংক',bad:'রিজার্ভে চলছে',how:'READY চালু করে মিটারে ফুয়েলের দাগ দেখুন। লম্বা যাত্রার আগে ফুল করুন।',fix:'রিজার্ভে বেশি চালালে ফুয়েল পাম্পের ক্ষতি হতে পারে, আগেই ভরুন।'}
+];
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const K='axioCheck.v1';
+let db={};try{db=JSON.parse(localStorage.getItem(K))||{}}catch(e){db={}}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const tk=dkey(new Date());
+const day=()=>db[tk]||(db[tk]={});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let dt;try{dt=new Date().toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long'})}catch(e){dt=new Date().toDateString()}
+document.getElementById('today').textContent=dt;
+const card=it=>`<section class="it" id="i-${it.id}">
+ ${it.ic?`<div class="ico" aria-hidden="true"><i class="ti ti-${it.ic}"></i></div>`:`<div class="tk" aria-hidden="true"><b style="height:${it.lv}%;background:${it.c}"></b>${it.mk.map(m=>`<u style="top:${m}%"></u>`).join('')}</div>`}
+ <div><div class="nm">${esc(it.n)}</div>
+ <div class="ok-t">স্বাভাবিক: ${esc(it.ok)}</div>
+ <div class="bad-t">সমস্যা: ${esc(it.bad)}</div>
+ <div class="how">${esc(it.how)}</div>
+ ${locs.includes(it.id)?`<button class="loc" data-loc="${it.id}"><i class="ti ti-map-pin" aria-hidden="true"></i> কোথায় আছে দেখুন</button>`:''}
+ <div class="btns"><button class="b g" data-id="${it.id}" data-v="ok">ঠিক আছে</button><button class="b r" data-id="${it.id}" data-v="bad">সমস্যা</button></div>
+ <div class="note">${esc(it.fix)}</div></div></section>`;
+const locs=['oil','brk','eng','inv','wsh','tyr','rdy','pdl','acs'];
+const L=document.getElementById('list');
+L.innerHTML=groups.map(([g,t,h])=>`<div class="gh"><h2>${esc(t)}</h2><span>${esc(h)}</span></div>`+items.filter(i=>i.g===g).map(card).join('')).join('');
+function stat(d){if(!d)return'';const v=items.map(i=>d[i.id]).filter(Boolean);if(!v.length)return'';if(v.includes('bad'))return'r';return v.length===items.length?'g':'p'}
+function render(){
+ const d=day();let n=0,bad=0;
+ items.forEach(it=>{const el=document.getElementById('i-'+it.id),v=d[it.id];
+  el.classList.toggle('ok',v==='ok');el.classList.toggle('bad',v==='bad');
+  el.querySelectorAll('.b').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);b.setAttribute('aria-pressed',b.dataset.v===v)});
+  if(v)n++;if(v==='bad')bad++});
+ document.getElementById('pbar').style.width=(n/items.length*100)+'%';
+ document.getElementById('pcnt').textContent=bn(n)+'/'+bn(items.length);
+ const dn=document.getElementById('done');
+ dn.className='done'+(n===items.length?' show':'')+(bad?' warn':'');
+ dn.textContent=bad?`${bn(bad)}টা জিনিসে সমস্যা। উপরে লাল লেখা দেখুন।`:'সব চেক শেষ, সব ঠিক আছে। নিশ্চিন্তে গাড়ি চালান!';
+ let s=0;const t=new Date();for(let i=0;i<365;i++){const x=new Date(t);x.setDate(t.getDate()-i);const dd=db[dkey(x)]||{};if(items.every(it=>dd[it.id])){s++}else if(i===0){continue}else break}
+ document.getElementById('streak').textContent='টানা '+bn(s)+' দিন পুরো চেক';
+ const H=[];for(let i=27;i>=0;i--){const x=new Date(t);x.setDate(t.getDate()-i);H.push(`<div class="d ${stat(db[dkey(x)])}" title="${dkey(x)}">${bn(x.getDate())}</div>`)}
+ document.getElementById('hist').innerHTML=H.join('');
+}
+L.addEventListener('click',e=>{const lc=e.target.closest('.loc');if(lc){goLoc(lc.dataset.loc);return}const b=e.target.closest('.b');if(!b)return;const d=day();d[b.dataset.id]=d[b.dataset.id]===b.dataset.v?undefined:b.dataset.v;save();render()});
+document.getElementById('reset').addEventListener('click',()=>{db[tk]={};save();render()});
+const tabs=[...document.querySelectorAll('.tab')];
+const hm={'#ac':'ac','#service':'svc','#map':'map'};
+function show(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['chk','map','ac','svc'].forEach(p=>document.getElementById('p-'+p).hidden=p!==t)}
+tabs.forEach(b=>b.addEventListener('click',()=>{show(b.dataset.t);const h={chk:'',ac:'#ac',svc:'#service',map:'#map'}[b.dataset.t];try{if(h)location.hash=h;else history.replaceState(null,'',location.pathname+location.search)}catch(e){}window.scrollTo({top:0})}));
+show(hm[location.hash]||'chk');
+window.addEventListener('hashchange',()=>show(hm[location.hash]||'chk'));
+
+function goLoc(id){let f=null,j=-1;for(const x of P){const k=x.p.findIndex(q=>q[3]===id);if(k>-1){f=x;j=k;break}}if(id==='ful')id='rdy';const t=id==='acs'?'ac':'map';show(t);try{location.hash=t==='ac'?'#ac':'#map'}catch(e){}if(id==='acs'){f=AC;j=0}setTimeout(()=>{if(!f)return;const el=document.getElementById('ph-'+f.k);el.scrollIntoView({behavior:'smooth',block:'start'});mark(f.k,j)},80)}
+
+const P=[
+ {sec:'হুডের নিচে',k:'bay',t:'পুরো ইঞ্জিন রুম',n:'গাড়ির সামনে দাঁড়িয়ে তোলা। ছবির বাম দিক = ড্রাইভারের দিক।',p:[
+  ['ব্রেক ফ্লুইড ট্যাংক (হলুদ CAUTION স্টিকার)',23.3,42.3,'brk'],['ইঞ্জিন অয়েল ক্যাপ',26,52.2,'oil'],['অয়েল ডিপস্টিক (হলুদ রিং)',18.4,66,'oil'],['ওয়াশার পানির ক্যাপ (সাদা নল)',10,61.5,'wsh'],['কুল্যান্ট ট্যাংক (সাদা, F/L দাগ)',61,45.6,'eng'],['রেডিয়েটর ক্যাপ: গরম অবস্থায় খুলবেন না',59.5,81.7,'',1],['কালো ক্যাপ: সম্ভবত ইনভার্টার কুল্যান্ট',68,84,'inv'],['কমলা হাই-ভোল্টেজ তার: ছোঁবেন না',73,46.3,'',1],['ফিউজ বক্স',6.5,50,'']]},
+ {k:'drv',t:'ড্রাইভারের দিক, কাছ থেকে',n:'অয়েল, ডিপস্টিক, ব্রেক আর ওয়াশার এক জায়গায়।',p:[
+  ['ব্রেক ফ্লুইড: MIN–MAX এর মাঝে',43.7,41,'brk'],['অয়েল ক্যাপ (অয়েল দেওয়ার মুখ)',51.8,53.6,'oil'],['ডিপস্টিক: হলুদ রিং ধরে টানুন',41.4,71,'oil'],['ওয়াশার পানি: কালো ক্যাপ খুলে দিন',26.8,62.8,'wsh']]},
+ {k:'dip',t:'ডিপস্টিক টেনে দেখা',n:'ডগায় দুইটা ছিদ্র/দাগ আছে: নিচেরটা L, উপরেরটা F। আগে মুছে আবার পুরো ঢুকিয়ে টেনে দেখুন।',p:[['ডগা: তেলের দাগ দুই ছিদ্রের মাঝে থাকলে ঠিক',26,54,'oil']]},
+ {k:'cool',t:'কুল্যান্ট ট্যাংক, কাছ থেকে',n:'তরলের উপরের দাগ F আর L এর মাঝে থাকলে ঠিক। অন্ধকারে ট্যাংকের পেছন থেকে টর্চ ধরলে দাগ স্পষ্ট দেখা যায়।',p:[['ক্যাপ: গরম অবস্থায় খুলবেন না',58.8,36.4,'',1],['F = সর্বোচ্চ',58.5,68.8,'eng'],['L = সর্বনিম্ন',55,74.7,'eng']]},
+ {k:'inv',t:'ইনভার্টারের পাশ (হাইব্রিড অংশ)',n:'কমলা তার আর ইনভার্টার বাক্স হাই-ভোল্টেজ। শুধু চোখে দেখবেন।',p:[
+  ['কুল্যান্ট ট্যাংক',30.8,31.7,'eng'],['কমলা হাই-ভোল্টেজ তার: ছোঁবেন না',35.7,37,'',1],['রেডিয়েটর ক্যাপ: গরম অবস্থায় খুলবেন না',26.5,85.3,'',1],['কালো ক্যাপ: সম্ভবত ইনভার্টার কুল্যান্ট, মেকানিককে দেখিয়ে নিশ্চিত হোন',39.7,86,'inv'],['ইনভার্টার (হাইব্রিড সিস্টেম)',47.6,56,'',1]]},
+ {sec:'ভেতরে',k:'dash',t:'ড্রাইভারের সিট থেকে',n:'স্টার্টের পর মিটারের স্ক্রিন দেখুন।',p:[
+  ['মিটারের ছোট স্ক্রিন: READY আর তথ্য',73.4,35.7,'rdy'],['হ্যাজার্ড বাতি',28.5,26.8,''],['এসি প্যানেল',29.8,52,'acs'],['গিয়ার লিভার',31.7,75.4,'']]},
+ {k:'meter',t:'মিটার: POWER চাপার পর প্রথম কয়েক সেকেন্ড',n:'POWER চাপলে সব বাতি একবার জ্বলে, এটা বাতি পরীক্ষা। READY জ্বলার পর হলুদ আর লাল বাতিগুলো নিভে যাওয়া উচিত। কোনোটা জ্বলে থাকলে সমস্যা।',p:[
+  ['চেক ইঞ্জিন (হলুদ): READY-এর পরও জ্বললে ওয়ার্কশপ',36.7,56.3,'rdy',1],['EV (সবুজ): শুধু ব্যাটারিতে চলছে, সমস্যা না',35.4,60.8,''],['ECO MODE (সবুজ): ইকো মোড চালু, সমস্যা না',45,69.7,''],['গাড়ি পিছলানোর চিহ্ন (হলুদ): READY-এর পর নিভে যাওয়া উচিত',51.9,68.7,'',1],['লাল (P): হ্যান্ডব্রেক টানা। নামালে নিভবে',97.9,43.9,'pdl',1],['ABS (হলুদ): READY-এর পর নিভে যাওয়া উচিত',92.9,48.1,'',1],['লাল স্টিয়ারিং (!): READY-এর পরও জ্বললে স্টিয়ারিং ভারী হতে পারে, ওয়ার্কশপ',91.3,58.5,'',1]]},
+ {k:'tpms',t:'TPMS: চাকার প্রেশার স্ক্রিন',n:'চার কোণে চার চাকার PSI। চারটা প্রায় সমান থাকা উচিত। একটা বাকিগুলোর চেয়ে ৩–৪ PSI কম হলে হাওয়া দিন বা লিক চেক করান। ছোট হলুদ সংখ্যা চাকার তাপমাত্রা (°F)।',p:[['চার চাকার PSI ও তাপমাত্রা',51.6,47,'tyr']]},
+ {k:'cons',t:'মাঝের কনসোল',n:'',p:[
+  ['গিয়ার লিভার',54.2,42,''],['P R N D B: লম্বা ঢাল নামার সময় B দিলে ইঞ্জিন ব্রেক করে',61.5,59,''],['হ্যান্ডব্রেক: টানা থাকলে মিটারে (!) জ্বলে',43,79.4,'pdl'],['ECO MODE: তেল বাঁচায়',53.6,83.3,''],['EV: অল্প দূরত্বে শুধু ব্যাটারিতে চলে',60.8,84.3,'']]},
+ {k:'pedal',t:'প্যাডেল ও হুড খোলার লিভার',n:'দরজার পাশে, প্যাডেলের উপরে ডান কোণে কালো লিভার। এতে গাড়ির হুড খোলা ছবি আঁকা। নিজের দিকে টানলে হুড একটু খুলে যায়।',p:[['হুড খোলার লিভার: নিজের দিকে টানুন',74.4,42.3,'hood'],['ব্রেক (চওড়া, বাম দিকে)',45.5,55.8,'pdl'],['অ্যাক্সেলারেটর',59,52,'']]},
+ {sec:'চাকা',k:'tyre',t:'চাকার সাইজ ও খাঁজ',n:'আপনার চাকা Yokohama 175/65 R15। খাঁজ এখনো স্পষ্ট আছে। খাঁজের ভেতরের ছোট উঁচু দাগ (TWI) পর্যন্ত ক্ষয়ে গেলে বদলাবেন।',p:[['সাইজ: 175/65 R15 84H (নতুন চাকা কেনার সময় এটা বলবেন)',29.8,34.7,''],['খাঁজ: প্রতি সপ্তাহে চোখে দেখুন, পাশে কাটা বা ফোলা আছে কিনা',76,49.6,'trd']]},
+ {k:'spare',t:'স্পেয়ার চাকা (ট্রাংকে)',n:'মাসে একবার স্পেয়ার চাকার হাওয়াও দেখুন। পাংচার হলে এটাই কাজে লাগবে।',p:[['স্পেয়ার চাকা: মাসে একবার প্রেশার মাপান',49.6,69.4,'']]}
+];
+const AC={k:'ac',t:'আপনার এসি প্যানেল',n:'নম্বরে চাপলে বাটনের নাম দেখবেন।',p:[['A/C: কম্প্রেসর চালু/বন্ধ',11.4,45.8,'acs'],['FRONT: সামনের কাঁচের ঘাম দূর',28.4,47.5,'acs'],['REAR: পেছনের কাঁচ গরম',28.4,70.8,'acs'],['ফ্যানের গতি ▲▼',40,58.3,'acs'],['nanoe: বাতাস পরিষ্কার',52.6,62.5,'acs'],['রিসার্কুলেশন: বাতি জ্বললে ভেতরের বাতাস ঘোরে',66.6,48.8,'acs'],['বাতাসের দিক (মুখ/পা)',66.6,72.5,'acs'],['AUTO',86.4,34,'acs'],['OFF: পুরো সিস্টেম বন্ধ',86.4,68,'acs'],['তাপমাত্রা ডিসপ্লে',66,20.8,'acs']]};
+const fig=(f,i)=>`${f.sec?`<h2 class="sec">${esc(f.sec)}</h2>`:''}<figure class="pf" id="ph-${f.k}" style="margin-inline:0"><h3>${esc(f.t)}</h3>${f.n?`<div class="pn">${esc(f.n)}</div>`:''}<div class="pw"><img src="img/${f.k}.jpg" alt="${esc(f.t)}" loading="lazy">${f.p.map((q,j)=>`<button class="dot${q[4]?' w':''}" data-f="${f.k}" data-j="${j}" style="left:${q[1]}%;top:${q[2]}%" aria-label="${esc(q[0])}">${bn(j+1)}</button>`).join('')}</div><ul class="lg">${f.p.map((q,j)=>`<li><button data-f="${f.k}" data-j="${j}"><b class="${q[4]?'w':''}">${bn(j+1)}</b>${esc(q[0])}</button></li>`).join('')}</ul></figure>`;
+document.getElementById('photos').innerHTML=P.map(fig).join('');
+document.getElementById('acphoto').innerHTML=fig(AC);
+function mark(fk,j){document.querySelectorAll(`[data-f="${fk}"]`).forEach(e=>e.classList.toggle('on',+e.dataset.j===j))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)mark(b.dataset.f,+b.dataset.j)});
+
+const A=window.AXIO_ANIM;
+if(A){
+ const names=['আনলক','দরজা ও লিভার','হুড খোলা','ইঞ্জিন অয়েল','ব্রেক ফ্লুইড','কুল্যান্ট','ওয়াশার','রেডিয়েটর ক্যাপ','কমলা তার, হুড বন্ধ','চারপাশ','READY','ব্রেক প্যাডেল','TPMS','এসি','ফুয়েল'];
+ const sv=document.getElementById('vsv'),cap=document.getElementById('vcap'),seek=document.getElementById('vseek'),tm=document.getElementById('vtime'),pb=document.getElementById('vplay'),ch=document.getElementById('vch');
+ ch.innerHTML=A.S.map((x,i)=>`<button data-i="${i}">${bn(i+1)}. ${esc(names[i]||'')}</button>`).join('');
+ let t=0,playing=false,last=0,lastIdx=-1;
+ const fmt=x=>bn(Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0'));
+ function paint(){const r=A.draw(t);sv.innerHTML=r.svg;if(r.idx!==lastIdx){cap.textContent=bn(r.idx+1)+'. '+r.cap;ch.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===r.idx));const cb=ch.children[r.idx];if(cb&&playing)ch.scrollTo({left:cb.offsetLeft-ch.clientWidth/2+cb.clientWidth/2,behavior:'smooth'});lastIdx=r.idx}seek.value=Math.round(t/A.total*1000);tm.textContent=fmt(t)}
+ function setPlay(v){playing=v;pb.innerHTML=v?'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>':'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>';if(v){last=performance.now();requestAnimationFrame(loop)}}
+ function loop(now){if(!playing)return;t+=(now-last)/1000;last=now;if(t>=A.total){t=A.total-0.01;paint();setPlay(false);return}paint();requestAnimationFrame(loop)}
+ pb.addEventListener('click',()=>{if(!playing&&t>=A.total-0.05)t=0;setPlay(!playing)});
+ seek.addEventListener('input',()=>{t=seek.value/1000*A.total;paint()});
+ ch.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;t=A.S[+b.dataset.i].t0+0.01;paint();if(!playing)setPlay(true)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)setPlay(false)});
+ t=A.S[0].t0+A.S[0].d*0.7;paint();t=0;lastIdx=-1;cap.textContent='▶ চাপলে ভিডিও শুরু হবে। নিচের ধাপে চাপলে সরাসরি সেই অংশে যাবে।';
+}
+render();
+}
+</script>
+</body></html>
